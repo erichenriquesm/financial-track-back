@@ -67,17 +67,16 @@ financial-track-back/
 
 ### Despesas (Autenticação necessária)
 - **POST** `/expenses/` - Criar nova despesa
-  - Body (JSON, camelCase):
+  - A despesa é associada ao usuário autenticado pelo JWT. O corpo contém os dados da despesa.
     ```json
     {
-      "userId": "<uuid>",
       "category": "FOOD",
       "amount": 105,
       "description": "Lanche",
       "transactionAt": "2025-10-05 17:19" // Formato 2006-01-02 15:04
     }
     ```
-- **GET** `/expenses/mensal-summary` - Resumo/paginação dos últimos 30 dias
+- **GET** `/expenses/mensal-summary` - Resumo paginado do mês atual para o usuário autenticado
   - Query params: `page`, `perPage`
   - Resposta (Laravel-like):
     ```json

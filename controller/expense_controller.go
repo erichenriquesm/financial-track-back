@@ -15,14 +15,13 @@ var expenseRepository *repository.ExpenseRepository = repository.NewExpenseRepos
 var expenseUseCase *usecase.ExpenseUseCase = usecase.NewExpenseUseCase(expenseRepository)
 
 func CreateExpense(c *gin.Context) {
-	var createExpenseInput model.CreateExpenseInput
-	userId, err := c.Get("userId")
-
-	if !err {
-		c.JSON(400, gin.H{"errors": "User ID not found in context"})
+	userID := c.GetString("userId")
+	if userID == "" {
+		c.JSON(401, gin.H{"errors": "User ID not found in context"})
 		return
 	}
 
+	var createExpenseInput model.CreateExpenseInput
 	errs := utils.ValidateJSON(c, &createExpenseInput)
 	if errs != nil {
 		c.JSON(400, gin.H{"errors": errs})
@@ -34,12 +33,10 @@ func CreateExpense(c *gin.Context) {
 		return
 	}
 
-	createExpenseInput.UserID = userId.(string)
-
-	expense, expenseErr := expenseUseCase.CreateExpense(createExpenseInput)
+	expense, expenseErr := expenseUseCase.CreateExpense(userID, createExpenseInput)
 
 	if expenseErr != nil {
-		c.JSON(400, gin.H{"errors": err})
+		c.JSON(400, gin.H{"errors": "Unable to create expense"})
 		return
 	}
 
@@ -58,6 +55,12 @@ func CreateExpense(c *gin.Context) {
 }
 
 func GetMensalSummary(c *gin.Context) {
+	userID := c.GetString("userId")
+	if userID == "" {
+		c.JSON(401, gin.H{"errors": "User ID not found in context"})
+		return
+	}
+
 	now := time.Now()
 	startDate := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	endDate := time.Now()
@@ -85,7 +88,7 @@ func GetMensalSummary(c *gin.Context) {
 		}
 	}
 
-	paged, err := expenseUseCase.GetMensalSummary(startDate, endDate, page, pageSize)
+	paged, err := expenseUseCase.GetMensalSummary(userID, startDate, endDate, page, pageSize)
 	if err != nil {
 		c.JSON(400, gin.H{"errors": err})
 		return

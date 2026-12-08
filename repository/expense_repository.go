@@ -4,6 +4,9 @@ import (
 	"financial-track/database"
 	"financial-track/model"
 	"time"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type ExpenseRepository struct{}
@@ -16,17 +19,19 @@ func (r *ExpenseRepository) Create(expense *model.Expense) error {
 	return database.DB.Create(expense).Error
 }
 
-func (r *ExpenseRepository) GetSummary(startDate, endDate time.Time, page, pageSize int) (model.PagedSummary, error) {
-	var summary model.Summary
+func (r *ExpenseRepository) GetSummary(userID uuid.UUID, startDate, endDate time.Time, page, pageSize int) (model.PagedSummary, error) {
+	query := database.DB.Model(&model.Expense{}).
+		Where("user_id = ? AND transaction_at BETWEEN ? AND ?", userID, startDate, endDate)
 
-	if err := database.DB.Model(&model.Expense{}).
-		Where("transaction_at BETWEEN ? AND ?", startDate, endDate).
-		Select("COALESCE(SUM(amount),0)").Scan(&summary.TotalAmount).Error; err != nil {
+	var summary struct{ TotalAmount float64 }
+
+	if err := query.Session(&gorm.Session{}).
+		Select("COALESCE(SUM(amount), 0) AS total_amount").Find(&summary).Error; err != nil {
+		return model.PagedSummary{}, err
 	}
 
 	var totalItems int64
-	if err := database.DB.Model(&model.Expense{}).
-		Where("transaction_at BETWEEN ? AND ?", startDate, endDate).
+	if err := query.Session(&gorm.Session{}).
 		Count(&totalItems).Error; err != nil {
 		return model.PagedSummary{}, err
 	}
@@ -40,8 +45,7 @@ func (r *ExpenseRepository) GetSummary(startDate, endDate time.Time, page, pageS
 	offset := (page - 1) * pageSize
 
 	var expensesDB []model.Expense
-	if err := database.DB.
-		Where("transaction_at BETWEEN ? AND ?", startDate, endDate).
+	if err := query.Session(&gorm.Session{}).
 		Order("transaction_at DESC").
 		Limit(pageSize).
 		Offset(offset).

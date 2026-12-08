@@ -17,7 +17,7 @@ func NewExpenseUseCase(repo *repository.ExpenseRepository) *ExpenseUseCase {
 	return &ExpenseUseCase{repo: repo}
 }
 
-func (e *ExpenseUseCase) CreateExpense(input model.CreateExpenseInput) (model.Expense, error) {
+func (e *ExpenseUseCase) CreateExpense(userID string, input model.CreateExpenseInput) (model.Expense, error) {
 	if input.Amount <= 0 {
 		return model.Expense{}, errors.New("invalid amount")
 	}
@@ -25,13 +25,13 @@ func (e *ExpenseUseCase) CreateExpense(input model.CreateExpenseInput) (model.Ex
 		return model.Expense{}, errors.New("description cannot be empty")
 	}
 
-	userId, err := uuid.Parse(input.UserID)
+	ownerID, err := uuid.Parse(userID)
 	if err != nil {
 		return model.Expense{}, errors.New("invalid user id")
 	}
 
 	expense := model.Expense{
-		UserID:        userId,
+		UserID:        ownerID,
 		Amount:        input.Amount,
 		Description:   input.Description,
 		TransactionAt: input.TransactionAt.ToTime(),
@@ -44,10 +44,10 @@ func (e *ExpenseUseCase) CreateExpense(input model.CreateExpenseInput) (model.Ex
 	return expense, nil
 }
 
-func (e *ExpenseUseCase) GetMensalSummary(startDate, endDate time.Time, page, pageSize int) (model.PagedSummary, error) {
-	paged, err := e.repo.GetSummary(startDate, endDate, page, pageSize)
+func (e *ExpenseUseCase) GetMensalSummary(userID string, startDate, endDate time.Time, page, pageSize int) (model.PagedSummary, error) {
+	ownerID, err := uuid.Parse(userID)
 	if err != nil {
-		return model.PagedSummary{}, err
+		return model.PagedSummary{}, errors.New("invalid user id")
 	}
-	return paged, nil
+	return e.repo.GetSummary(ownerID, startDate, endDate, page, pageSize)
 }
