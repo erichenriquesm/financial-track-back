@@ -2,8 +2,8 @@ package middleware
 
 import (
 	"errors"
+	"financial-track/config"
 	"net/http"
-	"os"
 	"strings"
 
 	"financial-track/repository"
@@ -12,8 +12,6 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
-
-var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
 
 func AuthMiddleware(userRepo *repository.UserRepository) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -32,12 +30,18 @@ func AuthMiddleware(userRepo *repository.UserRepository) gin.HandlerFunc {
 		}
 
 		tokenStr := parts[1]
+		secret, err := config.JWTSecret()
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired token"})
+			c.Abort()
+			return
+		}
 
 		token, err := jwt.Parse(tokenStr, func(token *jwt.Token) (interface{}, error) {
 			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 				return nil, errors.New("unexpected signing method")
 			}
-			return jwtSecret, nil
+			return secret, nil
 		})
 
 		if err != nil || !token.Valid {

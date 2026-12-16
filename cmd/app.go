@@ -1,6 +1,7 @@
 package main
 
 import (
+	"financial-track/config"
 	"financial-track/database"
 	"financial-track/middleware"
 	"financial-track/repository"
@@ -13,12 +14,16 @@ import (
 )
 
 func main() {
-	var userRepository *repository.UserRepository = repository.NewUserRepository()
 	err := godotenv.Load()
 	if err != nil {
 		log.Println("⚠️ File .env not found, using environment variables")
 	}
 
+	if _, err := config.JWTSecret(); err != nil {
+		log.Fatal(err)
+	}
+
+	var userRepository *repository.UserRepository = repository.NewUserRepository()
 	database.Connect()
 	database.Migrate()
 
