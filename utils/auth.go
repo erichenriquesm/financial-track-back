@@ -2,16 +2,19 @@ package utils
 
 import (
 	"errors"
-	"os"
+	"financial-track/config"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
 
-var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
-
 func GenerateToken(userID uuid.UUID) (string, error) {
+	secret, err := config.JWTSecret()
+	if err != nil {
+		return "", err
+	}
+
 	claims := jwt.MapClaims{
 		"userId": userID,
 		"exp":    time.Now().Add(time.Hour * 24).Unix(),
@@ -20,7 +23,7 @@ func GenerateToken(userID uuid.UUID) (string, error) {
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
-	signedToken, err := token.SignedString(jwtSecret)
+	signedToken, err := token.SignedString(secret)
 	if err != nil {
 		return "", errors.New("failed to generate token")
 	}
